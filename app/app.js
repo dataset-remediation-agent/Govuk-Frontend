@@ -7,6 +7,7 @@ const fs = require('fs')
 const path = require('path')
 
 const readdir = util.promisify(fs.readdir)
+const realpath = util.promisify(fs.realpath)
 
 const helperFunctions = require('../lib/helper-functions')
 const fileHelper = require('../lib/file-helper')
@@ -190,10 +191,28 @@ module.exports = (options) => {
   })
 
   // Example view
-  app.get('/examples/:example', function (req, res, next) {
+  app.get('/examples/:example', async function (req, res, next) {
+    const example = req.params.example
+    if (!example || example === '.' || example === '..' || path.posix.basename(example) !== example || path.win32.basename(example) !== example) {
+      return next()
+    }
+
+    let templatePath
+    try {
+      const examplesRoot = await realpath(configPaths.examples)
+      templatePath = await realpath(path.join(examplesRoot, example, 'index.njk'))
+      if (!templatePath.startsWith(examplesRoot + path.sep)) {
+        return next()
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+        return next()
+      }
+      return next(error)
+    }
     // Passing a random number used for the links so that they will be unique and not display as "visited"
     const randomPageHash = (Math.random() * 1000000).toFixed()
-    res.render(`${req.params.example}/index`, { randomPageHash }, function (error, html) {
+    res.render(templatePath, { randomPageHash }, function (error, html) {
       if (error) {
         next(error)
       } else {

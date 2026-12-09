@@ -160,7 +160,10 @@ module.exports = (options) => {
   // Component example preview
   app.get('/components/:component/:example*?/preview', function (req, res, next) {
     // Find the data for the specified example (or the default example)
-    const componentName = req.params.component
+    const componentName = fileHelper.allComponents.find(name => name === req.params.component)
+    if (!componentName) {
+      return next()
+    }
     const requestedExampleName = req.params.example || 'default'
 
     const previewLayout = res.locals.componentData.previewLayout || 'layout'
@@ -170,16 +173,17 @@ module.exports = (options) => {
     )
 
     if (!exampleConfig) {
-      next()
+      return next()
     }
 
-    // Construct and evaluate the component with the data for this example
-    const macroName = helperFunctions.componentNameToMacroName(componentName)
-    const macroParameters = JSON.stringify(exampleConfig.data, null, '\t')
-
+    // Pass the selected macro and its parameters as template data, not source code.
     res.locals.componentView = env.renderString(
-      `{% from '${componentName}/macro.njk' import ${macroName} %}
-      {{ ${macroName}(${macroParameters}) }}`
+      '{% import componentTemplate as component %}{{ component[macroName](macroParameters) }}',
+      {
+        componentTemplate: `${componentName}/macro.njk`,
+        macroName: helperFunctions.componentNameToMacroName(componentName),
+        macroParameters: exampleConfig.data
+      }
     )
 
     let bodyClasses = ''

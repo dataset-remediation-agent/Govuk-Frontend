@@ -1,0 +1,26 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    container: node:14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: bash
+        run: |
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 npm ci --unsafe-perm --no-audit --no-fund
+      - name: Run unit tests
+        shell: bash
+        run: |
+          npx jest --ci --config '{"testEnvironment":"jsdom","setupFilesAfterEnv":["./config/jest-setup.js"],"snapshotSerializers":["jest-serializer-html"],"testPathIgnorePatterns":["/node_modules/","/app/","after-","/package/","/dist/","src/govuk/all\\.test\\.js$","src/govuk/components/all\\.test\\.js$","/(accordion|button|character-count|checkboxes|details|error-summary|header|notification-banner|radios|tabs)\\.test\\.js$","src/govuk/helpers/(helpers|links|media-queries|typography|spacing|grid)\\.test\\.js$","src/govuk/objects/(objects|width-container)\\.test\\.js$","src/govuk/core/core\\.test\\.js$","src/govuk/overrides/overrides\\.test\\.js$","tasks/gulp/__tests__/check-individual-components-compile\\.test\\.js$"]}'

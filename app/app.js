@@ -193,7 +193,13 @@ module.exports = (options) => {
   app.get('/examples/:example', function (req, res, next) {
     // Passing a random number used for the links so that they will be unique and not display as "visited"
     const randomPageHash = (Math.random() * 1000000).toFixed()
-    res.render(`${req.params.example}/index`, { randomPageHash }, function (error, html) {
+    const exampleName = path.basename(req.params.example)
+
+    if (!exampleName || exampleName === '.' || exampleName === '..') {
+      return next()
+    }
+
+    res.render(`${exampleName}/index`, { randomPageHash }, function (error, html) {
       if (error) {
         next(error)
       } else {

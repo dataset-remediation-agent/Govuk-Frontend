@@ -1,0 +1,26 @@
+name: Lint
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    container: node:14
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: bash
+        run: |
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 npm ci --unsafe-perm --no-audit --no-fund
+      - name: standard
+        shell: bash
+        run: |
+          npx standard

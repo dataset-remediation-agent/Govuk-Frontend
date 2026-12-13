@@ -191,9 +191,27 @@ module.exports = (options) => {
 
   // Example view
   app.get('/examples/:example', function (req, res, next) {
+    const example = req.params.example
+    if (!example || /[^a-zA-Z0-9_-]/.test(example)) {
+      return next()
+    }
+
+    let viewPath
+    try {
+      const root = fs.realpathSync(configPaths.examples)
+      viewPath = fs.realpathSync(path.resolve(root, example, 'index.njk'))
+      if (!viewPath.startsWith(root + path.sep)) {
+        return next()
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+        return next()
+      }
+      return next(error)
+    }
     // Passing a random number used for the links so that they will be unique and not display as "visited"
     const randomPageHash = (Math.random() * 1000000).toFixed()
-    res.render(`${req.params.example}/index`, { randomPageHash }, function (error, html) {
+    res.render(viewPath, { randomPageHash }, function (error, html) {
       if (error) {
         next(error)
       } else {

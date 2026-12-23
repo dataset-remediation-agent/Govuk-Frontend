@@ -190,10 +190,30 @@ module.exports = (options) => {
   })
 
   // Example view
-  app.get('/examples/:example', function (req, res, next) {
+  app.get('/examples/:example', async function (req, res, next) {
     // Passing a random number used for the links so that they will be unique and not display as "visited"
     const randomPageHash = (Math.random() * 1000000).toFixed()
-    res.render(`${req.params.example}/index`, { randomPageHash }, function (error, html) {
+    const example = req.params.example
+    if (!/^[a-z0-9-]+$/.test(example)) {
+      return next()
+    }
+
+    const realpath = util.promisify(fs.realpath)
+    let templatePath
+    try {
+      const examplesRoot = await realpath(configPaths.examples)
+      templatePath = await realpath(path.resolve(examplesRoot, example, 'index.njk'))
+      if (!templatePath.startsWith(examplesRoot + path.sep)) {
+        return next()
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+        return next()
+      }
+      return next(error)
+    }
+
+    res.render(templatePath, { randomPageHash }, function (error, html) {
       if (error) {
         next(error)
       } else {
